@@ -2,7 +2,7 @@
 
 Scripts para generar en cada corte (lunes, miércoles y viernes 08:00):
 
-1. `Control_Avance_Firma_SST_Respaldo_Gestion_<AAAAMMDD>.xlsx`: control automatizado y respaldo de gestión.
+1. `Control_Avance_Firma_SST_Respaldo_Gestion_<AAAAMMDD>.xlsx`: control automatizado y respaldo de gestión. Hojas: Control, Resumen por Supervisor, Detalle Pendientes y Export_Buk (oculta). Formato acordado el 30-11-2026: sin hoja de notas ni gráfico; tablas "Por localidad" y "Por gerencia"; Detalle sin columnas Fuero ni Filtro Documental.
 2. `Correos_Seguimiento_Firma_SST_Supervisores_<AAAAMMDD>_<HHMM>.docx`: un correo por supervisor con pendientes.
 
 Ningún archivo de datos (exports de Buk, Excel o Word generados) se guarda en este repositorio, porque contienen datos personales.

@@ -88,8 +88,7 @@ BLOQ = {"Coronel y plantas": f'{X("Lugar de Trabajo")},"<>Coquimbo",{X("Lugar de
 
 # ================= Control =================
 c = wb.create_sheet("Control", 0)
-title(c, "Control de Avance de Firma — Procedimientos de SST (automatizado)",
-      "Para actualizar: en Buk exporta 'Reporte de Firma Documentos OK', copia TODO (desde A1) y pégalo en la hoja Export_Buk reemplazando lo anterior. Todo se recalcula.")
+title(c, "Control de Avance de Firma — Procedimientos de SST (automatizado)")
 par = [("Parámetros", None),
        ("Filtro de campaña (Nombre de Archivo)", f"*{CAMP}*"),
        ("Fecha de emisión", EMISION),
@@ -132,7 +131,7 @@ c.cell(k + 2, 4, f"=IF(D{KPI}='Resumen por Supervisor'!H{{TOT}},\"✅ Cuadra\",\
 CUAD = (k + 2, 4)
 # Bloque
 r = k + 5
-c.cell(r, 2, "POR BLOQUE").font = Font(bold=True, color=AZ)
+c.cell(r, 2, "POR LOCALIDAD").font = Font(bold=True, color=AZ)
 header(c, r + 1, ["Bloque", "Emitidos", "Firmados", "Pendientes", "% Avance"], c0=2)
 for i, (b, crit) in enumerate(BLOQ.items()):
     rr = r + 2 + i
@@ -164,7 +163,7 @@ for i, doc in enumerate(sorted(d["Procedimiento SST"].unique())):
     box(c, rr, 2, 6)
 # Área
 r = rr + 3
-c.cell(r, 2, "POR ÁREA").font = Font(bold=True, color=AZ)
+c.cell(r, 2, "POR GERENCIA").font = Font(bold=True, color=AZ)
 header(c, r + 1, ["Área", "Emitidos", "Firmados", "Pendientes", "% Avance"], c0=2)
 for i, a in enumerate(d["Nombre Área"].value_counts().index):
     rr = r + 2 + i; crit = f'{X("Nombre Área")},"{a}"'
@@ -209,21 +208,16 @@ for i in range(3, 15):
     c.cell(rr, 10).number_format = "dd-mm-yyyy hh:mm"
     c.cell(rr, 14, f'=IF(K{rr}="","",IF(K{rr}=0,0,L{rr}/K{rr}))').number_format = "0.0%"
     c.cell(rr, 15, f'=IF(M{rr}="","",M{rr-1}-M{rr})'); box(c, rr, 10, 16)
-c["J30"] = "Cómo registrar: tras pegar el export, copia la fila 'Corte actual' y pégala como VALORES en la primera fila celeste libre."
 c["J31"] = "Corte actual →"; c["J31"].font = BOLD
 for j, f in zip(range(10, 15), ["=F5", f"=B{KPI}", f"=C{KPI}", f"=D{KPI}", f"=E{KPI}"]):
     z = c.cell(32, j, f); z.border = B; z.fill = fT
 c["J32"].number_format = "dd-mm-yyyy hh:mm"; c["N32"].number_format = "0.0%"
-ch = LineChart(); ch.title = "Documentos pendientes por corte"; ch.height = 7; ch.width = 16
-ch.add_data(Reference(c, min_col=13, min_row=14, max_row=28), titles_from_data=True)
-ch.set_categories(Reference(c, min_col=10, min_row=15, max_row=28)); ch.legend = None
-c.add_chart(ch, "J34")
 widths(c, [2, 44, 22, 11, 44, 16, 13, 13, 3, 17, 10, 10, 11, 10, 13, 32])
 c.sheet_view.showGridLines = False
 
 # ================= Resumen por Supervisor (vivo) =================
 rs = wb.create_sheet("Resumen por Supervisor", 1)
-title(rs, "Avance de firma por Supervisor — se actualiza al pegar un nuevo export",
+title(rs, "Avance de firma por Supervisor",
       "Emitidos/Firmados/Pendientes son fórmulas vivas sobre Export_Buk. Columnas celestes = registro de gestión.")
 rs["B3"] = "Corte:"; rs["C3"] = "=Control!F5"; rs["C3"].number_format = "dd-mm-yyyy hh:mm"; rs["B3"].font = BOLD
 rs["D3"] = "Estado del plazo:"; rs["E3"] = "=Control!F8"; rs["D3"].font = BOLD
@@ -268,9 +262,7 @@ rs.conditional_formatting.add(f"L{r0}:L{rs_last}", FormulaRule(formula=[f"L{r0}<
 lg = TOT + 2
 for i, t in enumerate(["¿QUÉ MIDE EL SEMÁFORO DE AVANCE? (% de documentos firmados del equipo del supervisor)",
                        "✅ Completo = sin pendientes · 🟢 ≥80% firmado · 🟡 50–79% firmado · 🔴 <50% firmado.",
-                       "Estado del plazo (arriba) = días hábiles desde la emisión vs plazo: 🟢 en plazo · 🟡 vence en ≤2 días · 🔴 vencido.",
-                       "Azul = valor fijo calculado en Python (corte anterior y personas únicas); no cambia al pegar un nuevo export.",
-                       "Si Control muestra '⚠️ No cuadra', apareció un supervisor nuevo: agrega su nombre en una fila nueva y copia las fórmulas."]):
+                       "Estado del plazo (arriba) = días hábiles desde la emisión vs plazo: 🟢 en plazo · 🟡 vence en ≤2 días · 🔴 vencido."]):
     rs.cell(lg + i, 2, t).font = BOLD if i == 0 else Font(color="404040")
 rs.auto_filter.ref = f"A5:Q{rs_last}"; rs.freeze_panes = "C6"
 widths(rs, [5, 34, 34, 22, 36, 9, 9, 10, 9, 13, 10, 9, 9, 12, 13, 34, 18])
@@ -279,12 +271,11 @@ c.cell(*CUAD).value = c.cell(*CUAD).value.replace("{TOT}", str(TOT))
 
 # ================= Detalle Pendientes (respaldo del corte) =================
 det = wb.create_sheet("Detalle Pendientes", 2)
-title(det, f"Respaldo: pendientes al corte {GEN:%d-%m-%Y %H:%M} (lista enviada a supervisores)",
-      "Foto del corte, no cambia al pegar un nuevo export. Columnas celestes = seguimiento por corte (L-Mi-V 08:00).")
+title(det, f"Respaldo: pendientes al corte {GEN:%d-%m-%Y %H:%M}")
 SEG = ["Mié 25-11", "Vie 27-11", "Lun 30-11", "Mié 02-12", "Vie 04-12"]
 cols = ["Bloque", "Nombre Área", "Nombre Sub-área Asignada(o)", "Nombre Supervisor", "Correo Supervisor", "Nombre Completo",
         "Número de Documento", "Código de Ficha", "Prefijo ficha", "Cargo", "Lugar de Trabajo", "Sindicato", "Procedimiento SST",
-        "Nombre de Archivo", "Fecha Creación", "Fuero", "Filtro Documental (vigente)", "Email Personal"]
+        "Nombre de Archivo", "Fecha Creación", "Email Personal"]
 calc = ["Fecha vencimiento", "Días hábiles al corte", "Semáforo plazo"]
 hdr = cols + calc + [f"Seguimiento {s}" for s in SEG] + ["Observación"]
 HR = 4; header(det, HR, hdr)
@@ -309,7 +300,7 @@ rng = f"{cS}{HR+1}:{cS}{det_last}"
 for pre, fill in (("🔴", fR), ("🟡", fA), ("🟢", fG)):
     det.conditional_formatting.add(rng, FormulaRule(formula=[f'LEFT({cS}{HR+1},2)="{pre}"'], fill=fill))
 det.auto_filter.ref = f"A{HR}:{L(len(hdr))}{det_last}"; det.freeze_panes = f"G{HR+1}"
-widths(det, [16, 30, 30, 30, 30, 32, 13, 8, 7, 28, 13, 24, 15, 50, 16, 11, 14, 28, 12, 10, 13] + [12] * 5 + [30])
+widths(det, [16, 30, 30, 30, 30, 32, 13, 8, 7, 28, 13, 24, 15, 50, 16, 28, 12, 10, 13] + [12] * 5 + [30])
 det.sheet_view.showGridLines = False
 
 # ================= Notas =================
@@ -359,8 +350,10 @@ reco = (f"Avance acumulado: {p0} → {len(pend)} pendientes desde la línea base
 z = nt.cell(rr, 1, reco); z.alignment = Alignment(wrap_text=True, vertical="top"); nt.row_dimensions[rr].height = 80
 nt.column_dimensions["A"].width = 150; nt.sheet_view.showGridLines = False
 
-wb._sheets = [wb[n] for n in ["Notas y Supuestos", "Control", "Resumen por Supervisor", "Detalle Pendientes", "Export_Buk"]]
-wb.active = 1
+del wb["Notas y Supuestos"]  # formato acordado 30-11-2026: sin hoja de notas
+wb._sheets = [wb[n] for n in ["Control", "Resumen por Supervisor", "Detalle Pendientes", "Export_Buk"]]
+wb["Export_Buk"].sheet_state = "hidden"
+wb.active = 0
 wb.save(OUT)
 pend.to_pickle(OUT + ".pend.pkl"); g.to_pickle(OUT + ".sup.pkl"); d.to_pickle(OUT + ".all.pkl")
 print("ok", GEN, len(d), len(pend), pend["Número de Documento"].nunique(), int((g.pend > 0).sum()), int(top.pend.sum()), "TOT", TOT)
