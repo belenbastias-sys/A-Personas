@@ -24,6 +24,13 @@ raw = list(openpyxl.load_workbook(SRC, read_only=True).worksheets[0].iter_rows(v
 GEN = gen_of(SRC); PGEN = gen_of(PREV)
 
 x = pd.read_excel(SRC, header=5)
+# Dominio corporativo: @orizon.cl -> @nutrisco.com (instrucción de Belén, 07-12-2026). Export_Buk queda con el dato crudo de Buk.
+def fix_mail(df):
+    for col in ("Correo Supervisor", "Email"):
+        if col in df.columns:
+            df[col] = df[col].astype("string").str.replace(r"@orizon\.cl\b", "@nutrisco.com", case=False, regex=True)
+    return df
+x = fix_mail(x)
 n_rows = len(x)
 camp = x[x["Nombre de Archivo"].str.contains(CAMP, na=False)]
 n_fuera = n_rows - len(camp)
