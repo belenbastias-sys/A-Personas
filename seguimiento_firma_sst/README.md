@@ -31,7 +31,7 @@ Fuente esperada: Buk, *Reporte de Firma Documentos OK 2026*, con 5 filas de meta
 - Semáforo por supervisor según % firmado: ✅ completo · 🟢 ≥80% · 🟡 50–79% · 🔴 <50%.
 - Códigos de `Filtro documental` obsoletos (ETI, A1–A4, BB, E): se dejan en blanco, sin borrar la fila. Fuero se separa del resto, y las fichas F se separan de T/E/D.
 - Control de duplicados: RUT + Nombre de Archivo (se detiene si encuentra alguno).
-- Correos: `@orizon.cl` se reemplaza por `@nutrisco.com` en Correo Supervisor y Email (desde 07-12-2026). Export_Buk conserva el dato crudo de Buk.
+- Correos: `@orizon.cl` se reemplaza por `@nutrisco.com` en Correo Supervisor, Email y Email Personal (desde 07-12-2026). Export_Buk conserva el dato crudo de Buk.
 - Paleta azul (#1F4E79 / #2E75B6 / #DDEBF7), sin naranja. Firma de correos: "Equipo SST Orizon S.A.".
 
 ## Histórico de cortes

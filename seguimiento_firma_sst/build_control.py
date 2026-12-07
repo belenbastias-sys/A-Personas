@@ -26,7 +26,7 @@ GEN = gen_of(SRC); PGEN = gen_of(PREV)
 x = pd.read_excel(SRC, header=5)
 # Dominio corporativo: @orizon.cl -> @nutrisco.com (instrucción de Belén, 07-12-2026). Export_Buk queda con el dato crudo de Buk.
 def fix_mail(df):
-    for col in ("Correo Supervisor", "Email"):
+    for col in ("Correo Supervisor", "Email", "Email Personal"):
         if col in df.columns:
             df[col] = df[col].astype("string").str.replace(r"@orizon\.cl\b", "@nutrisco.com", case=False, regex=True)
     return df
