@@ -34,6 +34,10 @@ Fuente esperada: Buk, *Reporte de Firma Documentos OK 2026*, con 5 filas de meta
 - Correos: `@orizon.cl` se reemplaza por `@nutrisco.com` en Correo Supervisor, Email y Email Personal (desde 07-12-2026). Export_Buk conserva el dato crudo de Buk.
 - Paleta azul (#1F4E79 / #2E75B6 / #DDEBF7), sin naranja. Firma de correos: "Equipo SST Orizon S.A.".
 
+## Listado de cierre
+
+`python3 build_cierre.py <reporte_firma.xlsx> Cierre_Campana_Firma_SST_Pendientes_<AAAAMMDD_HHMM>.xlsx` arma el listado de pendientes al cierre en tres grupos: Con fuero, Flota (embarcados, nómina Coronel Rol Flota) y Resto. Incluye la acción propuesta para cada grupo y columnas de gestión para la Bitácora de Compromisos.
+
 ## Histórico de cortes
 
 `build_control.py` mantiene `historico_cortes_sst.csv` junto al Excel de salida (una fila por corte, se actualiza por fecha y hora de generación, sin duplicar). Ese CSV alimenta el Registro de cortes de la hoja Control. Guárdalo junto a los Excel: si se pierde, el registro vuelve a partir desde los tres cortes del 24-11.
