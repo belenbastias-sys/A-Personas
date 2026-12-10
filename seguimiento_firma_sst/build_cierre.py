@@ -4,6 +4,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter as L
 from openpyxl.worksheet.datavalidation import DataValidation
 SRC, OUT = sys.argv[1], sys.argv[2]
+VENCE = dt.date(2026, 12, 18)  # plazo extendido (antes 01-12-2026)
 t = next(openpyxl.load_workbook(SRC, read_only=True).worksheets[0].iter_rows(min_row=2, max_row=2, values_only=True))[0]
 m = re.search(r"(\d{2})/(\d{2})/(\d{4}) a las (\d{2}):(\d{2})(AM|PM)", t)
 GEN = dt.datetime(int(m[3]), int(m[2]), int(m[1]), int(m[4]) % 12 + (12 if m[6] == "PM" else 0), int(m[5]))
@@ -33,7 +34,7 @@ def hdr(ws, r, cols, fill=AZ):
     ws.row_dimensions[r].height = 32
 wb = Workbook(); rs = wb.active; rs.title = 'Resumen Cierre'
 rs['A1'] = f'Cierre campaña firma Procedimientos de SST — pendientes al {GEN:%d-%m-%Y %H:%M}'; rs['A1'].font = Font(bold=True, size=14, color=AZ)
-rs['A2'] = f'Emitidos (Activos) {emit} · Firmados {firm} ({firm/emit:.1%}) · Pendientes {len(p)} de {p["Número de Documento"].nunique()} personas · Plazo vencido el 01-12-2026'.replace('.', ',', 1) if False else f'Emitidos (Activos) {emit} · Firmados {firm} ({firm/emit*100:.1f}%) · Pendientes {len(p)} de {p["Número de Documento"].nunique()} personas · Plazo vencido el 01-12-2026'
+rs['A2'] = f'Emitidos (Activos) {emit} · Firmados {firm} ({firm/emit:.1%}) · Pendientes {len(p)} de {p["Número de Documento"].nunique()} personas · Plazo vencido el 01-12-2026'.replace('.', ',', 1) if False else f'Emitidos (Activos) {emit} · Firmados {firm} ({firm/emit*100:.1f}%) · Pendientes {len(p)} de {p["Número de Documento"].nunique()} personas · ' + (f'Plazo de firma hasta el {VENCE:%d-%m-%Y}' if GEN.date() <= VENCE else f'Plazo vencido el {VENCE:%d-%m-%Y}')
 segs = ['Con fuero', 'Flota (embarcados)', 'Resto']; areas = sorted(p['Nombre Área'].unique())
 hdr(rs, 4, ['Segmento'] + areas + ['Total docs', 'Personas', 'Acción propuesta'])
 for i, sg in enumerate(segs):

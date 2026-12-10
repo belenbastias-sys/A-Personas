@@ -27,7 +27,7 @@ Fuente esperada: Buk, *Reporte de Firma Documentos OK 2026*, con 5 filas de meta
 - Campaña: el nombre de archivo contiene `SST-OR-MR` (procedimientos MR-005/006/007/008/010). El resto de los documentos del export queda fuera.
 - Solo trabajadores Activos. Incluye Coquimbo y El Golf como bloques separados de "Coronel y plantas".
 - Pendiente = `Estado Firma Trabajador(a) == "No firmado"`. La empresa no firma (No Requiere Firma).
-- Plazo: 5 días hábiles desde la emisión (24-11-2026), vence 01-12-2026. Feriados 08-12 y 25-12. 🟢 ≤ plazo−2 · 🟡 ≤ plazo · 🔴 > plazo.
+- Plazo: hasta el viernes 18-12-2026 (extendido el 10-12-2026; antes 01-12-2026). Se configura en la constante VENCE de los tres scripts; el plazo en días hábiles se calcula solo. Feriados 08-12 y 25-12. 🟢 ≤ plazo−2 · 🟡 ≤ plazo · 🔴 > plazo.
 - Semáforo por supervisor según % firmado: ✅ completo · 🟢 ≥80% · 🟡 50–79% · 🔴 <50%.
 - Códigos de `Filtro documental` obsoletos (ETI, A1–A4, BB, E): se dejan en blanco, sin borrar la fila. Fuero se separa del resto, y las fichas F se separan de T/E/D.
 - Control de duplicados: RUT + Nombre de Archivo (se detiene si encuentra alguno).

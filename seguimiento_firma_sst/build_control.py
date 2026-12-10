@@ -11,6 +11,9 @@ from openpyxl.chart import LineChart, Reference
 
 SRC, PREV, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 EMISION = dt.date(2026, 11, 24)
+VENCE = dt.date(2026, 12, 18)  # plazo extendido por instrucción de Belén (10-12-2026); antes 01-12-2026
+import numpy as _np
+PLAZO = int(_np.busday_count(EMISION + dt.timedelta(days=1), VENCE + dt.timedelta(days=1), holidays=["2026-12-08", "2026-12-25"]))
 OBSOLETOS = {"ETI", "A1", "A2", "A3", "A4", "BB", "E"}
 CAMP = "SST-OR-MR"
 
@@ -99,7 +102,7 @@ title(c, "Control de Avance de Firma — Procedimientos de SST (automatizado)")
 par = [("Parámetros", None),
        ("Filtro de campaña (Nombre de Archivo)", f"*{CAMP}*"),
        ("Fecha de emisión", EMISION),
-       ("Plazo de firma (días hábiles)", 5),
+       ("Plazo de firma (días hábiles)", PLAZO),
        ("Feriados", dt.date(2026, 12, 8)),
        ("", dt.date(2026, 12, 25))]
 c["B4"] = "PARÁMETROS"; c["B4"].font = Font(bold=True, color=AZ)
@@ -279,7 +282,11 @@ c.cell(*CUAD).value = c.cell(*CUAD).value.replace("{TOT}", str(TOT))
 # ================= Detalle Pendientes (respaldo del corte) =================
 det = wb.create_sheet("Detalle Pendientes", 2)
 title(det, f"Respaldo: pendientes al corte {GEN:%d-%m-%Y %H:%M}")
-SEG = ["Mié 25-11", "Vie 27-11", "Lun 30-11", "Mié 02-12", "Vie 04-12"]
+DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+_d = GEN.date() + dt.timedelta(days=1); SEG = []
+while len(SEG) < 5 and _d <= VENCE + dt.timedelta(days=7):
+    if _d.weekday() in (0, 2, 4) and _d != dt.date(2026, 12, 8): SEG.append(f"{DIAS[_d.weekday()]} {_d:%d-%m}")
+    _d += dt.timedelta(days=1)
 cols = ["Bloque", "Nombre Área", "Nombre Sub-área Asignada(o)", "Nombre Supervisor", "Correo Supervisor", "Nombre Completo",
         "Número de Documento", "Código de Ficha", "Prefijo ficha", "Cargo", "Lugar de Trabajo", "Sindicato", "Procedimiento SST",
         "Nombre de Archivo", "Fecha Creación", "Email Personal"]
@@ -352,7 +359,7 @@ nt.cell(rr, 1, "RECOMENDACIÓN DE GESTIÓN").font = Font(bold=True, color="FFFFF
 p0 = cortes[0][3]; pp_ = cortes[-2][3]
 reco = (f"Avance acumulado: {p0} → {len(pend)} pendientes desde la línea base ({1-len(pend)/len(d):.1%} firmado); "
         f"{pp_ - len(pend)} documentos firmados desde el corte anterior ({PGEN:%d-%m %H:%M}). Enviar el correo de seguimiento a los {int((g.pend>0).sum())} supervisores con pendientes; "
-        f"los 10 primeros concentran {int(top.pend.sum())} pendientes ({top.pend.sum()/len(pend):.0%}) y son la prioridad de llamada del lunes 30-11 (plazo vence el martes 01-12). "
+        f"los 10 primeros concentran {int(top.pend.sum())} pendientes ({top.pend.sum()/len(pend):.0%}) y son la prioridad de llamada (plazo de firma: {VENCE:%d-%m-%Y}). "
         "Validar fuero/licencias antes de escalar. Al cierre (04-12), los no firmados van a la Bitácora de Compromisos en Notion, previa validación de jefatura.")
 z = nt.cell(rr, 1, reco); z.alignment = Alignment(wrap_text=True, vertical="top"); nt.row_dimensions[rr].height = 80
 nt.column_dimensions["A"].width = 150; nt.sheet_view.showGridLines = False
