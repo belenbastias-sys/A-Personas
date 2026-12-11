@@ -34,6 +34,19 @@ Fuente esperada: Buk, *Reporte de Firma Documentos OK 2026*, con 5 filas de meta
 - Correos: `@orizon.cl` se reemplaza por `@nutrisco.com` en Correo Supervisor, Email y Email Personal (desde 07-12-2026). Export_Buk conserva el dato crudo de Buk.
 - Paleta azul (#1F4E79 / #2E75B6 / #DDEBF7), sin naranja. Firma de correos: "Equipo SST Orizon S.A.".
 
+## Lotes de emisión
+
+Cada lote se controla por separado, según la fecha de creación del documento (instrucción de Belén del 11-12-2026). Se define con variables de entorno, que usan los tres scripts:
+
+- Lote 24-11 (por defecto): `LOTE_DESDE=2026-11-24 LOTE_HASTA=2026-11-30`. Histórico: `historico_cortes_sst.csv`.
+- Lote temporada: `LOTE_DESDE=2026-12-10 LOTE_HASTA=2026-12-31 LOTE_NOMBRE="Lote temporada 10/11-12" LOTE_TAG=_lote_temporada`. Histórico: `historico_cortes_sst_lote_temporada.csv`.
+
+Antes de procesar el lote de temporada se corre `dedup_lote.py`: Buk emitió el MR-008 dos o tres veces a la misma persona y ficha. El script deja una copia por persona (la firmada o, si no hay, la más reciente), escribe un export depurado y un Excel con las copias que SST debe anular en Buk. El conteo es por persona.
+
+```bash
+python3 dedup_lote.py <reporte.xlsx> rf_dedup.xlsx Duplicados_MR008_Lote_Temporada_AAAAMMDD.xlsx 2026-12-10 2026-12-31
+```
+
 ## Listado de cierre
 
 `python3 build_cierre.py <reporte_firma.xlsx> Cierre_Campana_Firma_SST_Pendientes_<AAAAMMDD_HHMM>.xlsx` arma el listado de pendientes al cierre en tres grupos: Con fuero, Flota (embarcados, nómina Coronel Rol Flota) y Resto. Incluye la acción propuesta para cada grupo y columnas de gestión para la Bitácora de Compromisos.

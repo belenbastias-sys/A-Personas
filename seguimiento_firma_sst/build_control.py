@@ -10,7 +10,13 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.chart import LineChart, Reference
 
 SRC, PREV, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-EMISION = dt.date(2026, 11, 24)
+import os
+# Lote de emisión (por fecha de creación del documento). Por defecto, el lote original del 24-11-2026.
+LOTE_DESDE = dt.date.fromisoformat(os.environ.get("LOTE_DESDE", "2026-11-24"))
+LOTE_HASTA = dt.date.fromisoformat(os.environ.get("LOTE_HASTA", "2026-11-30"))
+LOTE_NOMBRE = os.environ.get("LOTE_NOMBRE", "Lote 24-11")
+LOTE_TAG = os.environ.get("LOTE_TAG", "")
+EMISION = LOTE_DESDE
 VENCE = dt.date(2026, 12, 18)  # plazo extendido por instrucción de Belén (10-12-2026); antes 01-12-2026
 import numpy as _np
 PLAZO = int(_np.busday_count(EMISION + dt.timedelta(days=1), VENCE + dt.timedelta(days=1), holidays=["2026-12-08", "2026-12-25"]))
@@ -35,7 +41,8 @@ def fix_mail(df):
     return df
 x = fix_mail(x)
 n_rows = len(x)
-camp = x[x["Nombre de Archivo"].str.contains(CAMP, na=False)]
+_fc = pd.to_datetime(x["Fecha Creación"], errors="coerce")
+camp = x[x["Nombre de Archivo"].str.contains(CAMP, na=False) & (_fc >= pd.Timestamp(LOTE_DESDE)) & (_fc < pd.Timestamp(LOTE_HASTA) + pd.Timedelta(days=1))]
 n_fuera = n_rows - len(camp)
 n_inact = (camp.Estado != "Activo").sum()
 d = camp[camp.Estado == "Activo"].copy()
@@ -53,7 +60,8 @@ d["Pendiente"] = (d["Estado Firma Trabajador(a)"] == "No firmado").astype(int)
 pend = d[d.Pendiente == 1].copy()
 
 pv = pd.read_excel(PREV, header=5)
-pv = pv[pv["Nombre de Archivo"].str.contains(CAMP, na=False) & (pv.Estado == "Activo")]
+_pfc = pd.to_datetime(pv["Fecha Creación"], errors="coerce")
+pv = pv[pv["Nombre de Archivo"].str.contains(CAMP, na=False) & (pv.Estado == "Activo") & (_pfc >= pd.Timestamp(LOTE_DESDE)) & (_pfc < pd.Timestamp(LOTE_HASTA) + pd.Timedelta(days=1))]
 NORM = lambda t: " ".join(str(t).split()).casefold()
 prev_sup = pv[pv["Estado Firma Trabajador(a)"] == "No firmado"].groupby(pv["Nombre Supervisor"].map(NORM)).size()
 
@@ -90,7 +98,8 @@ ex.sheet_properties.tabColor = NAR
 MAXR = max(30000, len(raw) + 1000)
 def X(col):  # columna del export por nombre de encabezado (robusto a cambios de orden)
     return f'INDEX(Export_Buk!$A$7:$AZ${MAXR},0,MATCH("{col}",Export_Buk!$A$6:$AZ$6,0))'
-BASE = f'{X("Estado")},"Activo",{X("Nombre de Archivo")},Control!$C$5'
+LOTE = f'{X("Fecha Creación")},">="&Control!$C$10,{X("Fecha Creación")},"<"&(Control!$C$11+1)'
+BASE = f'{X("Estado")},"Activo",{X("Nombre de Archivo")},Control!$C$5,' + LOTE
 FIRM = f'{X("Estado Firma Trabajador(a)")},"Firmado"'
 PEND = f'{X("Estado Firma Trabajador(a)")},"No firmado"'
 BLOQ = {"Coronel y plantas": f'{X("Lugar de Trabajo")},"<>Coquimbo",{X("Lugar de Trabajo")},"<>El Golf"',
@@ -98,13 +107,15 @@ BLOQ = {"Coronel y plantas": f'{X("Lugar de Trabajo")},"<>Coquimbo",{X("Lugar de
 
 # ================= Control =================
 c = wb.create_sheet("Control", 0)
-title(c, "Control de Avance de Firma — Procedimientos de SST (automatizado)")
+title(c, f"Control de Avance de Firma — Procedimientos de SST — {LOTE_NOMBRE} (automatizado)")
 par = [("Parámetros", None),
        ("Filtro de campaña (Nombre de Archivo)", f"*{CAMP}*"),
        ("Fecha de emisión", EMISION),
        ("Plazo de firma (días hábiles)", PLAZO),
        ("Feriados", dt.date(2026, 12, 8)),
-       ("", dt.date(2026, 12, 25))]
+       ("", dt.date(2026, 12, 25)),
+       ("Lote: creados desde", LOTE_DESDE),
+       ("Lote: creados hasta", LOTE_HASTA)]
 c["B4"] = "PARÁMETROS"; c["B4"].font = Font(bold=True, color=AZ)
 for i, (k, v) in enumerate(par[1:], 5):
     c.cell(i, 2, k).font = BOLD; z = c.cell(i, 3, v); z.fill = fY; z.border = B
@@ -112,15 +123,15 @@ for i, (k, v) in enumerate(par[1:], 5):
 FER = "Control!$C$8:$C$9"
 c["E4"] = "CORTE ACTUAL (desde el export pegado)"; c["E4"].font = Font(bold=True, color=AZ)
 lab = ["Fecha/hora generación export", "Días hábiles desde emisión", "Fecha de vencimiento", "Estado del plazo",
-       "Filas en export", "Documentos fuera de campaña (no SST)", "Docs campaña de Inactivos (excluidos)"]
+       "Filas en export", "Documentos fuera del lote/campaña", "Docs del lote de Inactivos (excluidos)"]
 fml = ['=DATE(MID(Export_Buk!A2,FIND("/",Export_Buk!A2)+4,4),MID(Export_Buk!A2,FIND("/",Export_Buk!A2)+1,2),MID(Export_Buk!A2,FIND("/",Export_Buk!A2)-2,2))'
        '+TIME(MOD(VALUE(MID(Export_Buk!A2,FIND("a las",Export_Buk!A2)+6,2)),12)+IF(MID(Export_Buk!A2,FIND("a las",Export_Buk!A2)+11,2)="PM",12,0),VALUE(MID(Export_Buk!A2,FIND("a las",Export_Buk!A2)+9,2)),0)',
        f"=NETWORKDAYS(C6,INT(F5),{FER})-1",
        f"=WORKDAY(C6,C7,{FER})",
        '=IF(F6>C7,"🔴 Vencido",IF(F6>C7-2,"🟡 Por vencer","🟢 En plazo"))',
        f'=COUNTA({X("Nombre de Archivo")})',
-       f'=F9-COUNTIFS({X("Nombre de Archivo")},C5)',
-       f'=COUNTIFS({X("Nombre de Archivo")},C5,{X("Estado")},"<>Activo")']
+       f'=F9-COUNTIFS({X("Nombre de Archivo")},C5,' + LOTE + ')',
+       f'=COUNTIFS({X("Nombre de Archivo")},C5,{X("Estado")},"<>Activo",' + LOTE + ')']
 for i, (k, f) in enumerate(zip(lab, fml), 5):
     c.cell(i, 5, k).font = BOLD; z = c.cell(i, 6, f); z.border = B
 c["F5"].number_format = "dd-mm-yyyy hh:mm"; c["F7"].number_format = "dd-mm-yyyy"
@@ -189,12 +200,12 @@ c.conditional_formatting.add("F8", FormulaRule(formula=['LEFT(F8,2)="🟢"'], fi
 c["J13"] = "REGISTRO DE CORTES (lunes, miércoles y viernes 08:00)"; c["J13"].font = Font(bold=True, color=AZ)
 header(c, 14, ["Corte", "Emitidos", "Firmados", "Pendientes", "% Avance", "Firmaron en el período", "Fuente"], c0=10)
 # histórico de cortes persistente (CSV junto al Excel), upsert por fecha/hora de corte
-HIST = os.path.join(os.path.dirname(os.path.abspath(OUT)), "historico_cortes_sst.csv")
+HIST = os.path.join(os.path.dirname(os.path.abspath(OUT)), f"historico_cortes_sst{LOTE_TAG}.csv")
 hist = {}
 if os.path.exists(HIST):
     for row in csv.DictReader(open(HIST, encoding="utf-8")):
         hist[row["corte"]] = (int(row["emitidos"]), int(row["firmados"]), int(row["pendientes"]), row["fuente"])
-else:
+elif not LOTE_TAG:
     hist = {"2026-11-24 13:18": (758, 98, 660, "Informe Mensual 13:18 (línea base)"),
             "2026-11-24 14:15": (758, 146, 612, "Reporte Firma OK 24-11 14:15"),
             "2026-11-24 14:35": (758, 156, 602, "Reporte Firma OK 24-11 14:35")}

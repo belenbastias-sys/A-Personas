@@ -4,6 +4,9 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter as L
 from openpyxl.worksheet.datavalidation import DataValidation
 SRC, OUT = sys.argv[1], sys.argv[2]
+import os
+LOTE_DESDE = pd.Timestamp(os.environ.get('LOTE_DESDE','2026-11-24')); LOTE_HASTA = pd.Timestamp(os.environ.get('LOTE_HASTA','2026-11-30'))
+LOTE_NOMBRE = os.environ.get('LOTE_NOMBRE','Lote 24-11')
 VENCE = dt.date(2026, 12, 18)  # plazo extendido (antes 01-12-2026)
 t = next(openpyxl.load_workbook(SRC, read_only=True).worksheets[0].iter_rows(min_row=2, max_row=2, values_only=True))[0]
 m = re.search(r"(\d{2})/(\d{2})/(\d{4}) a las (\d{2}):(\d{2})(AM|PM)", t)
@@ -11,13 +14,14 @@ GEN = dt.datetime(int(m[3]), int(m[2]), int(m[1]), int(m[4]) % 12 + (12 if m[6] 
 n = pd.read_excel(SRC, header=5)
 for c in ("Correo Supervisor", "Email", "Email Personal"):
     if c in n: n[c] = n[c].astype("string").str.replace(r"@orizon\.cl\b", "@nutrisco.com", case=False, regex=True)
-s = n[n['Nombre de Archivo'].str.contains('SST-OR-MR', na=False) & (n.Estado == 'Activo')]
+_fc = pd.to_datetime(n['Fecha Creación'], errors='coerce')
+s = n[n['Nombre de Archivo'].str.contains('SST-OR-MR', na=False) & (n.Estado == 'Activo') & (_fc >= LOTE_DESDE) & (_fc < LOTE_HASTA + pd.Timedelta(days=1))]
 p = s[s['Estado Firma Trabajador(a)'] == 'No firmado'].copy()
 fz = p['Filtro documental'].astype(str).str.upper().str.contains('FUERO')
 fl = p['Nomina de Pago'].astype(str).str.strip().str.casefold().eq('coronel rol flota')
 p['Segmento cierre'] = ['Con fuero' if a else ('Flota (embarcados)' if b else 'Resto') for a, b in zip(fz, fl)]
 p['Procedimiento SST'] = p['Nombre de Archivo'].str.extract(r'(SST-OR-MR-\d+)')[0]
-p['Días hábiles desde emisión'] = int(np.busday_count(dt.date(2026, 11, 25), (GEN.date() + dt.timedelta(days=1)), holidays=['2026-12-08']))
+p['Días hábiles desde emisión'] = int(np.busday_count(LOTE_DESDE.date() + dt.timedelta(days=1), (GEN.date() + dt.timedelta(days=1)), holidays=['2026-12-08']))
 acc = {'Con fuero': 'Validar con Relaciones Laborales/SST: licencia pre/post natal; firma diferida al reintegro o envío a correo personal.',
        'Flota (embarcados)': 'Coordinar con Flota la firma al recalar (supervisor de nave).',
        'Resto': 'Escalar a jefatura de área; compromiso de firma con fecha.'}
@@ -33,7 +37,7 @@ def hdr(ws, r, cols, fill=AZ):
         x.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
     ws.row_dimensions[r].height = 32
 wb = Workbook(); rs = wb.active; rs.title = 'Resumen Cierre'
-rs['A1'] = f'Cierre campaña firma Procedimientos de SST — pendientes al {GEN:%d-%m-%Y %H:%M}'; rs['A1'].font = Font(bold=True, size=14, color=AZ)
+rs['A1'] = f'Pendientes de firma Procedimientos de SST — {LOTE_NOMBRE} — al {GEN:%d-%m-%Y %H:%M}'; rs['A1'].font = Font(bold=True, size=14, color=AZ)
 rs['A2'] = f'Emitidos (Activos) {emit} · Firmados {firm} ({firm/emit:.1%}) · Pendientes {len(p)} de {p["Número de Documento"].nunique()} personas · Plazo vencido el 01-12-2026'.replace('.', ',', 1) if False else f'Emitidos (Activos) {emit} · Firmados {firm} ({firm/emit*100:.1f}%) · Pendientes {len(p)} de {p["Número de Documento"].nunique()} personas · ' + (f'Plazo de firma hasta el {VENCE:%d-%m-%Y}' if GEN.date() <= VENCE else f'Plazo vencido el {VENCE:%d-%m-%Y}')
 segs = ['Con fuero', 'Flota (embarcados)', 'Resto']; areas = sorted(p['Nombre Área'].unique())
 hdr(rs, 4, ['Segmento'] + areas + ['Total docs', 'Personas', 'Acción propuesta'])
@@ -52,7 +56,7 @@ rs.column_dimensions['A'].width = 22
 for j in range(2, 4 + len(areas)): rs.column_dimensions[L(j)].width = 16
 rs.column_dimensions[L(4 + len(areas))].width = 60; rs.sheet_view.showGridLines = False
 d = wb.create_sheet('Pendientes Cierre')
-d['A1'] = f'Pendientes de firma al cierre — {GEN:%d-%m-%Y %H:%M}'; d['A1'].font = Font(bold=True, size=14, color=AZ)
+d['A1'] = f'Pendientes de firma — {LOTE_NOMBRE} — {GEN:%d-%m-%Y %H:%M}'; d['A1'].font = Font(bold=True, size=14, color=AZ)
 cols = ['Segmento cierre', 'Nombre Área', 'Nombre Supervisor', 'Correo Supervisor', 'Nombre Completo', 'Número de Documento', 'Código de Ficha', 'Cargo', 'Lugar de Trabajo', 'Nomina de Pago', 'Sindicato', 'Tipo contratación', 'Procedimiento SST', 'Fecha Creación', 'Días hábiles desde emisión', 'Acción propuesta']
 man = ['Responsable', 'Fecha compromiso', 'Estado gestión', 'Observación']
 hdr(d, 3, cols + man)
