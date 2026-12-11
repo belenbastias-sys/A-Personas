@@ -367,7 +367,7 @@ for t, items in notas:
         z = nt.cell(rr, 1, "• " + it); z.alignment = Alignment(wrap_text=True, vertical="top"); rr += 1
     rr += 1
 nt.cell(rr, 1, "RECOMENDACIÓN DE GESTIÓN").font = Font(bold=True, color="FFFFFF", size=12); nt.cell(rr, 1).fill = fN; rr += 1
-p0 = cortes[0][3]; pp_ = cortes[-2][3]
+p0 = cortes[0][3]; pp_ = cortes[-2][3] if len(cortes) > 1 else cortes[-1][3]
 reco = (f"Avance acumulado: {p0} → {len(pend)} pendientes desde la línea base ({1-len(pend)/len(d):.1%} firmado); "
         f"{pp_ - len(pend)} documentos firmados desde el corte anterior ({PGEN:%d-%m %H:%M}). Enviar el correo de seguimiento a los {int((g.pend>0).sum())} supervisores con pendientes; "
         f"los 10 primeros concentran {int(top.pend.sum())} pendientes ({top.pend.sum()/len(pend):.0%}) y son la prioridad de llamada (plazo de firma: {VENCE:%d-%m-%Y}). "
