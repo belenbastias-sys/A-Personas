@@ -216,7 +216,8 @@ with open(HIST, "w", newline="", encoding="utf-8") as fh:
     w = csv.writer(fh); w.writerow(["corte", "emitidos", "firmados", "pendientes", "fuente"])
     for k in sorted(hist): w.writerow([k, *hist[k]])
 cortes = [(dt.datetime.strptime(k, "%Y-%m-%d %H:%M"), *hist[k]) for k in sorted(hist)]
-assert len(cortes) <= 14, "registro de cortes lleno"
+if len(cortes) > 14:  # la hoja muestra 14 filas: línea base + últimos 13 cortes (el CSV guarda todos)
+    cortes = [cortes[0]] + cortes[-13:]
 for i, (f, e, fi, p, src) in enumerate(cortes):
     rr = 15 + i
     for j, v in enumerate([f, e, fi, p], 10): z = c.cell(rr, j, v); z.font = BLUE
