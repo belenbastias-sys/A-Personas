@@ -296,7 +296,7 @@ det = wb.create_sheet("Detalle Pendientes", 2)
 title(det, f"Respaldo: pendientes al corte {GEN:%d-%m-%Y %H:%M}")
 DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 _d = GEN.date() + dt.timedelta(days=1); SEG = []
-while len(SEG) < 5 and _d <= VENCE + dt.timedelta(days=7):
+while len(SEG) < 5 and _d <= max(VENCE, GEN.date()) + dt.timedelta(days=7):  # vencido el plazo, sigue con la semana siguiente al corte
     if _d.weekday() in (0, 2, 4) and _d != dt.date(2026, 12, 8): SEG.append(f"{DIAS[_d.weekday()]} {_d:%d-%m}")
     _d += dt.timedelta(days=1)
 cols = ["Bloque", "Nombre Área", "Nombre Sub-área Asignada(o)", "Nombre Supervisor", "Correo Supervisor", "Nombre Completo",

@@ -53,6 +53,10 @@ python3 dedup_lote.py <reporte.xlsx> rf_dedup.xlsx Duplicados_MR008_Lote_Tempora
 
 ## Histórico de cortes
 
-`build_control.py` mantiene `historico_cortes_sst.csv` junto al Excel de salida (una fila por corte, se actualiza por fecha y hora de generación, sin duplicar). Ese CSV alimenta el Registro de cortes de la hoja Control. Guárdalo junto a los Excel: si se pierde, el registro vuelve a partir desde los tres cortes del 24-11.
+`build_control.py` mantiene `historico_cortes_sst.csv` junto al Excel de salida (una fila por corte, se actualiza por fecha y hora de generación, sin duplicar). Ese CSV alimenta el Registro de cortes de la hoja Control. Copia en `historico/` (solo cifras agregadas, sin datos personales): antes de cada corte se copia junto al Excel de salida y después se actualiza en el repositorio. Si se pierde, se reconstruye corriendo build_control.py sobre los reportes anteriores en orden.
+
+Pasado el plazo (VENCE), las columnas de seguimiento del Detalle siguen con los lunes, miércoles y viernes de la semana siguiente al corte, y los correos dicen "plazo vencido" y piden firmar a la brevedad.
+
+El lote de temporada se corre con `LOTE_HASTA=2026-12-16` desde el corte del 29-12: los MR-008 creados desde el 17-12 son de ingresos nuevos y no se mezclan con el lote.
 
 La hoja Export_Buk se lee hasta max(30.000, filas del export + 1.000). Los exports de Buk cambian de rango de fechas entre un día y otro; el filtro de campaña deja solo los procedimientos SST.
